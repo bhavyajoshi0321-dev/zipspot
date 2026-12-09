@@ -1,0 +1,108 @@
+import type { Booking } from '../types';
+
+const STORAGE_KEY = 'zipspot_bookings_v2';
+
+// Initial sample booking for authentic user demonstration
+const SEED_BOOKINGS: Booking[] = [
+  {
+    id: 'demo-booking-1',
+    bookingReference: 'ZIP-2026-8842',
+    facilityId: 'fac-1',
+    facilityName: 'Sarveshwar Chowk Municipal Pay & Park',
+    facilityAddress: 'Dr. Yagnik Road, Near Imperial Palace Hotel, Rajkot',
+    slotId: 'E-02',
+    slotType: 'ev',
+    floor: 1,
+    vehicleType: 'ev',
+    vehiclePlate: 'GJ-03-EV-2024',
+    driverName: 'Aarav Patel',
+    driverPhone: '+91 98250 12345',
+    date: new Date().toISOString().split('T')[0],
+    startTime: '10:00',
+    endTime: '14:00',
+    durationHours: 4,
+    hourlyRate: 20.0,
+    totalAmount: 80.0,
+    status: 'active',
+    paymentStatus: 'completed',
+    paymentProvider: 'RAZORPAY_TEST',
+    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    qrPayload: 'ZIPSPOT:PASS:ZIP-2026-8842:fac-1:E-02:GJ-03-EV-2024',
+  },
+];
+
+export function getStoredBookings(): Booking[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_BOOKINGS));
+      return SEED_BOOKINGS;
+    }
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error('Failed to read from localStorage:', err);
+    return SEED_BOOKINGS;
+  }
+}
+
+export function saveBooking(booking: Booking): void {
+  try {
+    const current = getStoredBookings();
+    const updated = [booking, ...current.filter((b) => b.id !== booking.id)];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to save to localStorage:', err);
+  }
+}
+
+export function cancelBooking(bookingId: string): void {
+  try {
+    const current = getStoredBookings();
+    const updated = current.map((b) =>
+      b.id === bookingId ? { ...b, status: 'cancelled' as const } : b
+    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to cancel booking:', err);
+  }
+}
+
+/**
+ * Checks if a slot has an overlapping active booking
+ */
+export function checkSlotConflict(
+  facilityId: string,
+  slotId: string,
+  date: string,
+  startTime: string,
+  endTime: string,
+  excludeBookingId?: string
+): { hasConflict: boolean; conflictingBooking?: Booking } {
+  const bookings = getStoredBookings();
+
+  const convertToMinutes = (timeStr: string) => {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  const newStart = convertToMinutes(startTime);
+  const newEnd = convertToMinutes(endTime);
+
+  const conflict = bookings.find((b) => {
+    if (b.id === excludeBookingId) return false;
+    if (b.status === 'cancelled') return false;
+    if (b.facilityId !== facilityId || b.slotId !== slotId) return false;
+    if (b.date !== date) return false;
+
+    const existStart = convertToMinutes(b.startTime);
+    const existEnd = convertToMinutes(b.endTime);
+
+    // Overlap condition: startA < endB && endA > startB
+    return newStart < existEnd && newEnd > existStart;
+  });
+
+  return {
+    hasConflict: !!conflict,
+    conflictingBooking: conflict,
+  };
+}
