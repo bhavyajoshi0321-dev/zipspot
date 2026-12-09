@@ -110,7 +110,7 @@ export const SlotSelector: React.FC<SlotSelectorProps> = ({
   };
 
   return (
-    <div style={{ background: '#ffffff', borderRadius: '20px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)', border: '1px solid #E2E8F0' }}>
+    <div className="surface-panel" style={{ background: '#ffffff', borderRadius: '20px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)', border: '1px solid #E2E8F0' }}>
       {/* Header bar */}
       <div
         style={{

@@ -1,13 +1,16 @@
 import React from 'react';
 import type { ParkingFacility } from '../types';
 import { ImageWithFallback } from './ImageWithFallback';
+import { getDirectionsUrl } from '../utils/geolocation';
 import { 
   X, 
   MapPin, 
   Star, 
   ShieldCheck, 
   ArrowRight, 
-  Check 
+  Check,
+  Zap,
+  ExternalLink
 } from 'lucide-react';
 
 interface FacilityDetailModalProps {
@@ -175,18 +178,29 @@ export const FacilityDetailModal: React.FC<FacilityDetailModalProps> = ({
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>MAX CLEARANCE</span>
               <strong style={{ fontSize: '1.1rem', color: '#0A192F' }}>{facility.heightLimitMeters}m</strong>
-              <span style={{ fontSize: '0.75rem', color: '#64748B' }}> (SUV OK)</span>
+              <span style={{ fontSize: '0.75rem', color: facility.heightLimitMeters >= 2.2 ? '#059669' : '#D97706', fontWeight: 600 }}>
+                {facility.heightLimitMeters >= 2.2 ? ' (SUV Safe)' : ' (Sedan / Hatch)'}
+              </span>
             </div>
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>TOTAL CAPACITY</span>
               <strong style={{ fontSize: '1.1rem', color: '#0A192F' }}>{facility.totalSlots} Bays</strong>
-              <span style={{ fontSize: '0.75rem', color: '#64748B' }}> (2 Floors)</span>
+              <span style={{ fontSize: '0.75rem', color: '#64748B' }}> ({facility.floors.length} {facility.floors.length === 1 ? 'Floor' : 'Floors'})</span>
             </div>
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>ENTRY TECH</span>
               <strong style={{ fontSize: '1.1rem', color: '#059669' }}>FASTag / QR</strong>
               <span style={{ fontSize: '0.75rem', color: '#64748B' }}> Contactless</span>
             </div>
+            {facility.vehicleTypes.includes('ev') && (
+              <div>
+                <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>EV CHARGING</span>
+                <strong style={{ fontSize: '1.05rem', color: '#059669', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Zap size={14} /> 22kW AC / CCS2
+                </strong>
+                <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>Dedicated EV Bays</span>
+              </div>
+            )}
           </div>
 
           {/* Pricing Rules & Policies */}
@@ -240,21 +254,34 @@ export const FacilityDetailModal: React.FC<FacilityDetailModalProps> = ({
           </div>
 
           {/* Footer CTA */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', borderTop: '1px solid #E2E8F0', paddingTop: '20px' }}>
-            <button onClick={onClose} className="btn-secondary" style={{ padding: '10px 20px' }}>
-              Close
-            </button>
-            <button
-              onClick={() => {
-                onClose();
-                onOpenSlotSelector(facility);
-              }}
-              className="btn-primary"
-              style={{ padding: '10px 24px' }}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', borderTop: '1px solid #E2E8F0', paddingTop: '20px' }}>
+            <a
+              href={getDirectionsUrl(facility.coordinates[0], facility.coordinates[1], facility.name)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary"
+              style={{ padding: '10px 16px', fontSize: '0.88rem' }}
             >
-              <span>Choose Parking Slot</span>
-              <ArrowRight size={18} />
-            </button>
+              <ExternalLink size={16} />
+              <span>Google Maps Directions</span>
+            </a>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button onClick={onClose} className="btn-secondary" style={{ padding: '10px 20px' }}>
+                Close
+              </button>
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenSlotSelector(facility);
+                }}
+                className="btn-primary"
+                style={{ padding: '10px 24px' }}
+              >
+                <span>Choose Parking Slot</span>
+                <ArrowRight size={18} />
+              </button>
+            </div>
           </div>
         </div>
       </div>

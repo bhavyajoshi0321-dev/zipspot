@@ -298,6 +298,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
 
       {/* Filter Toolbar Card */}
       <div
+        className="surface-panel"
         style={{
           background: '#FFFFFF',
           borderRadius: '20px',

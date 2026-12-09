@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { ParkingFacility } from '../types';
 import { 
   processQrEntry, 
@@ -16,7 +16,9 @@ import {
   RefreshCw, 
   Car, 
   X,
-  FileCheck2
+  FileCheck2,
+  Camera,
+  Upload
 } from 'lucide-react';
 
 interface AttendantDashboardProps {
@@ -46,6 +48,128 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
   const [pendingPayments, setPendingPayments] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [isCameraScanning, setIsCameraScanning] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCameraScanner = React.useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setIsCameraScanning(false);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) return;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
+    };
+  }, [isOpen]);
+
+  const handleStartCameraScan = async () => {
+    setActionResult(null);
+    const BarcodeDetectorCtor = (window as unknown as { BarcodeDetector?: any }).BarcodeDetector;
+    if (!BarcodeDetectorCtor) {
+      setActionResult({
+        type: 'error',
+        title: 'QR Camera Detector Unavailable',
+        message: 'Your browser does not support native BarcodeDetector. Enter the booking reference manually or upload a QR image.',
+      });
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      streamRef.current = stream;
+      setIsCameraScanning(true);
+      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 60);
+
+      const pollFrame = async () => {
+        if (!streamRef.current) return;
+        if (videoRef.current && videoRef.current.readyState >= 2) {
+          try {
+            const codes = await detector.detect(videoRef.current);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              setTokenInput(codes[0].rawValue);
+              stopCameraScanner();
+              setActionResult({
+                type: 'success',
+                title: 'QR Code Scanned',
+                message: `Captured pass token: ${codes[0].rawValue}. Click Validate Entry to open barrier.`,
+              });
+              return;
+            }
+          } catch {
+            // ignore transient frame read errors
+          }
+        }
+        requestAnimationFrame(pollFrame);
+      };
+      requestAnimationFrame(pollFrame);
+    } catch {
+      stopCameraScanner();
+      setActionResult({
+        type: 'error',
+        title: 'Camera Access Denied',
+        message: 'Allow camera permission or enter the booking reference manually.',
+      });
+    }
+  };
+
+  const handleQrImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const BarcodeDetectorCtor = (window as unknown as { BarcodeDetector?: any }).BarcodeDetector;
+    if (!BarcodeDetectorCtor) {
+      setActionResult({
+        type: 'error',
+        title: 'QR Decoder Unavailable',
+        message: 'Native BarcodeDetector is unavailable in this browser. Paste the booking reference directly.',
+      });
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+      const codes = await detector.detect(bitmap);
+      if (codes && codes.length > 0 && codes[0].rawValue) {
+        setTokenInput(codes[0].rawValue);
+        setActionResult({
+          type: 'success',
+          title: 'QR Image Decoded',
+          message: `Loaded token ${codes[0].rawValue}. Click Validate Entry to check in.`,
+        });
+      } else {
+        setActionResult({
+          type: 'error',
+          title: 'No QR Found',
+          message: 'Could not detect a valid QR code in the uploaded image.',
+        });
+      }
+    } catch {
+      setActionResult({
+        type: 'error',
+        title: 'Image Scan Failed',
+        message: 'Could not read the selected image file.',
+      });
+    }
+  };
 
   const selectedFacility = facilities.find(f => f.id === selectedFacilityId) || facilities[0];
 
@@ -455,7 +579,62 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
               >
                 Plate: GJ-03-ER-4092
               </button>
+
+              <button
+                type="button"
+                onClick={isCameraScanning ? stopCameraScanner : handleStartCameraScan}
+                style={{
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  background: isCameraScanning ? '#FEE2E2' : '#ECFDF5',
+                  color: isCameraScanning ? '#DC2626' : '#059669',
+                  border: `1px solid ${isCameraScanning ? '#FCA5A5' : '#A7F3D0'}`,
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <Camera size={13} />
+                <span>{isCameraScanning ? 'Stop Camera' : 'Camera QR Scan'}</span>
+              </button>
+
+              <label
+                htmlFor="attendant-qr-file"
+                style={{
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  background: '#FFFFFF',
+                  color: '#334155',
+                  border: '1px solid #CBD5E1',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <Upload size={13} />
+                <span>Upload QR</span>
+                <input
+                  id="attendant-qr-file"
+                  name="attendant-qr-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleQrImageUpload}
+                  style={{ display: 'none' }}
+                />
+              </label>
             </div>
+
+            {isOpen && isCameraScanning && (
+              <div style={{ marginTop: '12px', borderRadius: '12px', overflow: 'hidden', border: '2px solid #10B981', background: '#0F172A', maxWidth: '340px' }}>
+                <video ref={videoRef} muted playsInline style={{ width: '100%', display: 'block', maxHeight: '220px', objectFit: 'cover' }} />
+              </div>
+            )}
           </div>
 
           {/* FamPay UTR Verification Queue */}

@@ -712,10 +712,23 @@ a {
 }
 
 [data-theme="dark"] .card-hover,
-[data-theme="dark"] .modal-content {
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .surface-panel {
   background: #111827 !important;
   border-color: #1f2937 !important;
   color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .surface-panel input,
+[data-theme="dark"] .surface-panel select {
+  background: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .surface-panel label,
+[data-theme="dark"] .surface-panel strong {
+  color: #e2e8f0 !important;
 }
 
 [data-theme="dark"] .btn-secondary {

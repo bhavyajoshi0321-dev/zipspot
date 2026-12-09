@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import type { Booking } from '../types';
 import { cancelBooking, extendBooking, getStoredBookings } from '../utils/storage';
+import { MOCK_FACILITIES } from '../data/mockData';
+import { getDirectionsUrl } from '../utils/geolocation';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import { 
   X, 
@@ -8,7 +10,9 @@ import {
   Trash2, 
   ExternalLink, 
   FileText,
-  Clock
+  Clock,
+  Download,
+  Navigation
 } from 'lucide-react';
 
 interface MyBookingsModalProps {
@@ -208,7 +212,55 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
               <button onClick={() => setSelectedPass(null)} className="btn-secondary" style={{ padding: '8px 16px' }}>
                 Back to All Bookings
               </button>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {(() => {
+                  const fac = MOCK_FACILITIES.find((f) => f.id === selectedPass.facilityId);
+                  if (!fac) return null;
+                  return (
+                    <a
+                      href={getDirectionsUrl(fac.coordinates[0], fac.coordinates[1], fac.name)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary"
+                      style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+                    >
+                      <Navigation size={14} />
+                      <span>Navigate</span>
+                    </a>
+                  );
+                })()}
+                <button
+                  onClick={() => {
+                    const receipt = [
+                      '========================================',
+                      '          ZIPSPOT PARKING PASS          ',
+                      '========================================',
+                      `Reference   : ${selectedPass.bookingReference}`,
+                      `Status      : ${selectedPass.status.toUpperCase()}`,
+                      `Facility    : ${selectedPass.facilityName}`,
+                      `Address     : ${selectedPass.facilityAddress}`,
+                      `Bay / Floor : ${selectedPass.slotId} (Level ${selectedPass.floor})`,
+                      `Vehicle     : ${selectedPass.vehiclePlate} (${selectedPass.vehicleType})`,
+                      `Date        : ${selectedPass.date}`,
+                      `Window      : ${selectedPass.startTime} - ${selectedPass.endTime} (${selectedPass.durationHours} hrs)`,
+                      `Total Paid  : INR ${selectedPass.totalAmount.toFixed(2)}`,
+                      `QR Token    : ${selectedPass.qrPayload}`,
+                      '========================================',
+                    ].join('\n');
+                    const blob = new Blob([receipt], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `${selectedPass.bookingReference}-pass.txt`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="btn-secondary"
+                  style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+                >
+                  <Download size={14} />
+                  <span>Save Pass</span>
+                </button>
                 {selectedPass.status === 'active' && (
                   <button
                     onClick={() => handleExtendBooking(selectedPass.id)}
