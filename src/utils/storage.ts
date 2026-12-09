@@ -106,3 +106,64 @@ export function checkSlotConflict(
     conflictingBooking: conflict,
   };
 }
+
+/**
+ * Extends an active reservation's endTime by extraHours (default 1 hr),
+ * checking for slot conflicts and updating duration & totalAmount.
+ */
+export function extendBooking(
+  bookingId: string,
+  extraHours: number = 1
+): { success: boolean; booking?: Booking; error?: string } {
+  try {
+    const current = getStoredBookings();
+    const target = current.find((b) => b.id === bookingId);
+    if (!target) {
+      return { success: false, error: 'Reservation not found.' };
+    }
+    if (target.status !== 'active') {
+      return { success: false, error: 'Only active reservations can be extended.' };
+    }
+
+    const [eH, eM] = target.endTime.split(':').map(Number);
+    const totalEndMins = eH * 60 + eM + Math.round(extraHours * 60);
+    if (totalEndMins > 23 * 60 + 59) {
+      return { success: false, error: 'Cannot extend past 23:59 on the same day.' };
+    }
+
+    const nextH = String(Math.floor(totalEndMins / 60)).padStart(2, '0');
+    const nextM = String(totalEndMins % 60).padStart(2, '0');
+    const newEndTime = `${nextH}:${nextM}`;
+
+    const conflict = checkSlotConflict(
+      target.facilityId,
+      target.slotId,
+      target.date,
+      target.startTime,
+      newEndTime,
+      target.id
+    );
+    if (conflict.hasConflict) {
+      return {
+        success: false,
+        error: `Bay ${target.slotId} is already reserved at ${conflict.conflictingBooking?.startTime}.`,
+      };
+    }
+
+    const newDuration = Number((target.durationHours + extraHours).toFixed(2));
+    const addedCost = Number((target.hourlyRate * extraHours).toFixed(2));
+    const updatedBooking: Booking = {
+      ...target,
+      endTime: newEndTime,
+      durationHours: newDuration,
+      totalAmount: Number((target.totalAmount + addedCost).toFixed(2)),
+    };
+
+    const updated = current.map((b) => (b.id === bookingId ? updatedBooking : b));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    return { success: true, booking: updatedBooking };
+  } catch (err) {
+    console.error('Failed to extend booking:', err);
+    return { success: false, error: 'Unable to extend reservation.' };
+  }
+}

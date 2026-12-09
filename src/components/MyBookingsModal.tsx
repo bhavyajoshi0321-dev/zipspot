@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Booking } from '../types';
-import { cancelBooking, getStoredBookings } from '../utils/storage';
+import { cancelBooking, extendBooking, getStoredBookings } from '../utils/storage';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import { 
   X, 
   Car, 
   Trash2, 
   ExternalLink, 
-  FileText
+  FileText,
+  Clock
 } from 'lucide-react';
 
 interface MyBookingsModalProps {
@@ -20,6 +21,52 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
   const [selectedPass, setSelectedPass] = useState<Booking | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'cancelled'>('all');
   const [cancelPromptId, setCancelPromptId] = useState<string | null>(null);
+  const [extendFeedback, setExtendFeedback] = useState<{ id: string; ok: boolean; msg: string } | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const getCountdownLabel = (b: Booking): string | null => {
+    if (b.status !== 'active') return null;
+    const now = new Date(nowMs);
+    const todayIso = now.toISOString().split('T')[0];
+    if (b.date > todayIso) return `Scheduled ${b.date}`;
+    if (b.date < todayIso) return 'Past window';
+    const [eH, eM] = b.endTime.split(':').map(Number);
+    const endMins = eH * 60 + eM;
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const diff = endMins - nowMins;
+    if (diff <= 0) return 'Window ended';
+    const hrs = Math.floor(diff / 60);
+    const mins = diff % 60;
+    return hrs > 0 ? `${hrs}h ${mins}m left` : `${mins}m left`;
+  };
+
+  const handleExtendBooking = (bookingId: string) => {
+    const res = extendBooking(bookingId, 1);
+    if (res.success && res.booking) {
+      setBookings(getStoredBookings());
+      if (selectedPass?.id === bookingId) {
+        setSelectedPass(res.booking);
+      }
+      setExtendFeedback({
+        id: bookingId,
+        ok: true,
+        msg: `Extended to ${res.booking.endTime} (+₹${res.booking.hourlyRate.toFixed(0)})`,
+      });
+      if (onRefreshBookings) onRefreshBookings();
+    } else {
+      setExtendFeedback({
+        id: bookingId,
+        ok: false,
+        msg: res.error || 'Cannot extend booking.',
+      });
+    }
+    setTimeout(() => setExtendFeedback(null), 3500);
+  };
 
   const filteredBookings = bookings.filter((b) => {
     if (filter === 'active') return b.status === 'active';
@@ -157,14 +204,41 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <button onClick={() => setSelectedPass(null)} className="btn-secondary" style={{ padding: '8px 16px' }}>
                 Back to All Bookings
               </button>
-              <button onClick={() => window.print()} className="btn-primary" style={{ padding: '8px 18px' }}>
-                Print Pass
-              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {selectedPass.status === 'active' && (
+                  <button
+                    onClick={() => handleExtendBooking(selectedPass.id)}
+                    className="btn-secondary"
+                    style={{ padding: '8px 14px', borderColor: '#059669', color: '#059669' }}
+                  >
+                    <Clock size={15} />
+                    <span>Extend +1 hr</span>
+                  </button>
+                )}
+                <button onClick={() => window.print()} className="btn-primary" style={{ padding: '8px 18px' }}>
+                  Print Pass
+                </button>
+              </div>
             </div>
+            {extendFeedback && extendFeedback.id === selectedPass.id && (
+              <div
+                style={{
+                  marginTop: '12px',
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  background: extendFeedback.ok ? '#ECFDF5' : '#FEF2F2',
+                  color: extendFeedback.ok ? '#065F46' : '#DC2626',
+                }}
+              >
+                {extendFeedback.msg}
+              </div>
+            )}
           </div>
         ) : (
           /* View 2: Bookings List */
@@ -240,7 +314,7 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                     }}
                   >
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className={`badge ${b.status === 'active' ? 'badge-emerald' : 'badge-slate'}`}>
                           {b.status.toUpperCase()}
                         </span>
@@ -248,6 +322,28 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                           {b.bookingReference}
                         </span>
                         <span style={{ fontSize: '0.8rem', color: '#64748B' }}>• {b.date}</span>
+                        {(() => {
+                          const label = getCountdownLabel(b);
+                          if (!label) return null;
+                          return (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                color: '#059669',
+                                background: '#ECFDF5',
+                                padding: '2px 8px',
+                                borderRadius: '9999px',
+                              }}
+                            >
+                              <Clock size={11} />
+                              {label}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <h4 style={{ fontSize: '1.05rem', color: '#0A192F', margin: 0 }}>
                         {b.facilityName}
@@ -268,7 +364,18 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      {b.status === 'active' && (
+                        <button
+                          onClick={() => handleExtendBooking(b.id)}
+                          className="btn-secondary"
+                          style={{ padding: '8px 12px', fontSize: '0.82rem', color: '#059669', borderColor: '#A7F3D0' }}
+                          title="Extend reservation by 1 hour"
+                        >
+                          <Clock size={14} />
+                          <span>+1 hr</span>
+                        </button>
+                      )}
                       <button
                         onClick={() => setSelectedPass(b)}
                         className="btn-secondary"
@@ -323,6 +430,21 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                         )
                       )}
                     </div>
+                    {extendFeedback && extendFeedback.id === b.id && (
+                      <div
+                        style={{
+                          width: '100%',
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          background: extendFeedback.ok ? '#ECFDF5' : '#FEF2F2',
+                          color: extendFeedback.ok ? '#065F46' : '#DC2626',
+                        }}
+                      >
+                        {extendFeedback.msg}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

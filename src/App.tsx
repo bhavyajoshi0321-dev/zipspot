@@ -255,9 +255,48 @@ export const App: React.FC = () => {
     }
   };
 
+  // Sync facility availableSlots dynamically with overlapping active/pending bookings
+  const syncedFacilities = useMemo(() => {
+    void bookingsVersion;
+    const toMins = (t: string) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const reqStart = toMins(searchParams.startTime);
+    const reqEnd = toMins(searchParams.endTime);
+    const bookings = getStoredBookings();
+
+    return facilities.map((fac) => {
+      const bookedSlotsForWindow = new Set(
+        bookings
+          .filter((b) => {
+            if (b.status === 'cancelled' || b.status === 'completed') return false;
+            if (b.facilityId !== fac.id || b.date !== searchParams.date) return false;
+            const existStart = toMins(b.startTime);
+            const existEnd = toMins(b.endTime);
+            return reqStart < existEnd && reqEnd > existStart;
+          })
+          .map((b) => b.slotId)
+      );
+
+      if (bookedSlotsForWindow.size === 0) return fac;
+
+      // Only subtract bays that aren't already marked non-available in static slot inventory
+      const extraTaken = Array.from(bookedSlotsForWindow).filter((slotId) => {
+        const s = fac.slots.find((item) => item.id === slotId);
+        return !s || s.status === 'available';
+      }).length;
+
+      return {
+        ...fac,
+        availableSlots: Math.max(0, fac.availableSlots - extraTaken),
+      };
+    });
+  }, [facilities, bookingsVersion, searchParams.date, searchParams.startTime, searchParams.endTime]);
+
   // Filtered and sorted facilities
   const filteredFacilities = useMemo(() => {
-    return facilities.filter((fac) => {
+    return syncedFacilities.filter((fac) => {
       // 1. Search Query
       if (filterState.searchQuery.trim()) {
         const query = filterState.searchQuery.toLowerCase();
@@ -325,7 +364,7 @@ export const App: React.FC = () => {
           return 0;
       }
     });
-  }, [facilities, filterState, userLocation]);
+  }, [syncedFacilities, filterState, userLocation]);
 
   // Calculate duration in hours from searchParams
   const durationHours = useMemo(() => {
@@ -462,7 +501,7 @@ export const App: React.FC = () => {
         {/* ZipSpot Smart Match Recommendation Banner */}
         <div style={{ marginTop: '32px' }}>
           <SmartMatch
-            facilities={facilities}
+            facilities={syncedFacilities}
             selectedVehicleType={searchParams.vehicleType}
             selectedCity={filterState.city}
             maxBudget={filterState.maxPrice}
@@ -606,14 +645,14 @@ export const App: React.FC = () => {
       <AttendantDashboard
         isOpen={showAttendantDashboard}
         onClose={() => setShowAttendantDashboard(false)}
-        facilities={facilities}
+        facilities={syncedFacilities}
       />
 
       {/* MODAL 6: Admin Dashboard (Supabase KPIs & Maintenance) */}
       <AdminDashboard
         isOpen={showAdminDashboard}
         onClose={() => setShowAdminDashboard(false)}
-        facilities={facilities}
+        facilities={syncedFacilities}
       />
     </div>
   );
