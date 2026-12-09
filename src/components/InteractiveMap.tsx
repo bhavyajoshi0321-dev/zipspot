@@ -148,7 +148,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     // Add markers for all facilities
     facilities.forEach((fac) => {
-      const isSelected = selectedFacility?.id === fac.id;
+      const isSelected = visibleSelectedFacility?.id === fac.id;
       const isLowSpots = fac.availableSlots < 20;
 
       const markerHtml = `
