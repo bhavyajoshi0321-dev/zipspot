@@ -82,14 +82,14 @@ export const Footer: React.FC<FooterProps> = ({ onFindParkingClick }) => {
                   color: '#0A192F',
                 }}
               >
-                P
+                Z
               </div>
               <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#FFFFFF' }}>
-                Park<span style={{ color: '#10B981' }}>Wise</span>
+                Zip<span style={{ color: '#10B981' }}>Spot</span>
               </span>
             </div>
             <p style={{ color: '#94A3B8', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '16px' }}>
-              Find your spot. Skip the search. The premium smart-parking reservation platform for modern cities.
+              Find your spot. Get moving. Smart parking reservation and automated barrier management across Gujarat cities.
             </p>
             <div
               style={{
@@ -105,7 +105,7 @@ export const Footer: React.FC<FooterProps> = ({ onFindParkingClick }) => {
               }}
             >
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34D399' }} />
-              <span>All 6 Network Nodes Operational (100% Uptime)</span>
+              <span>All 12 Gujarat Mobility Hubs Operational</span>
             </div>
           </div>
 
@@ -115,10 +115,10 @@ export const Footer: React.FC<FooterProps> = ({ onFindParkingClick }) => {
               Discover
             </h4>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem', color: '#94A3B8' }}>
-              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>Financial District Garage</a></li>
-              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>Transit Plaza Metro Hub</a></li>
-              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>EV Supercharger Hubs</a></li>
-              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>Motorcycle Secure Zones</a></li>
+              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>Sarveshwar Chowk, Rajkot</a></li>
+              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>C.G. Road Multi-Level, Ahmedabad</a></li>
+              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>Ghod Dod Road Hub, Surat</a></li>
+              <li><a href="#discovery" style={{ transition: 'color 0.2s' }}>Sayaji Baug &amp; Infocity Hubs</a></li>
             </ul>
           </div>
 

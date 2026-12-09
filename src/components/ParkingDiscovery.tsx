@@ -229,62 +229,6 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
         </div>
       </div>
 
-      {/* 1-Click Gujarat City Quick-Filter Pills */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          flexWrap: 'wrap',
-          marginBottom: '18px',
-        }}
-      >
-        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '4px' }}>
-          Cities:
-        </span>
-        {['All Cities', ...GUJARAT_CITIES.filter((c) => c !== 'All Cities')].map((city) => {
-          const isActive = (filterState.city || 'All Cities') === city;
-          const count = city === 'All Cities'
-            ? MOCK_FACILITIES.length
-            : MOCK_FACILITIES.filter((f) => f.city === city).length;
-          return (
-            <button
-              key={city}
-              onClick={() => onFilterChange({ city, area: 'All Areas' })}
-              style={{
-                padding: '6px 14px',
-                borderRadius: '9999px',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                border: isActive ? '1px solid #059669' : '1px solid #E2E8F0',
-                background: isActive ? '#059669' : '#FFFFFF',
-                color: isActive ? '#FFFFFF' : '#334155',
-                boxShadow: isActive ? '0 2px 8px rgba(5, 150, 105, 0.25)' : 'none',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <span>{city}</span>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  padding: '1px 6px',
-                  borderRadius: '9999px',
-                  background: isActive ? 'rgba(255,255,255,0.22)' : '#F1F5F9',
-                  color: isActive ? '#FFFFFF' : '#64748B',
-                }}
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Geolocation Feedback / Error Banner if Permission Denied */}
       {locationError && (
         <div
