@@ -648,10 +648,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             {/* Date & Time Selectors */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                <label htmlFor="res-date" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Reservation Date
                 </label>
                 <input
+                  id="res-date"
+                  name="res-date"
                   type="date"
                   value={date}
                   min={todayIso}
@@ -667,10 +669,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                <label htmlFor="res-start-time" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Arrival Time
                 </label>
                 <input
+                  id="res-start-time"
+                  name="res-start-time"
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
@@ -685,10 +689,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                <label htmlFor="res-end-time" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Departure Time
                 </label>
                 <input
+                  id="res-end-time"
+                  name="res-end-time"
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
@@ -734,10 +740,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             {/* Vehicle Plate & Contact Details */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '20px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                <label htmlFor="res-license-plate" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   License Plate
                 </label>
                 <input
+                  id="res-license-plate"
+                  name="res-license-plate"
                   type="text"
                   value={licensePlate}
                   maxLength={15}
@@ -773,10 +781,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 })()}
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                <label htmlFor="res-driver-name" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Driver Name
                 </label>
                 <input
+                  id="res-driver-name"
+                  name="res-driver-name"
                   type="text"
                   value={driverName}
                   maxLength={50}
@@ -791,10 +801,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                <label htmlFor="res-driver-phone" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
                   Mobile (For SMS QR Pass)
                 </label>
                 <input
+                  id="res-driver-phone"
+                  name="res-driver-phone"
                   type="text"
                   value={driverPhone}
                   maxLength={25}
@@ -1196,7 +1208,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 {/* UTR Input */}
                 <div style={{ width: '100%', textAlign: 'left', marginBottom: '16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+                    <label htmlFor="res-utr-number" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
                       12-Digit UPI Transaction ID (UTR)
                     </label>
                     <button
@@ -1216,6 +1228,8 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                     </button>
                   </div>
                   <input
+                    id="res-utr-number"
+                    name="res-utr-number"
                     type="text"
                     value={utrNumber}
                     placeholder="e.g. 427819203841"

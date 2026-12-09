@@ -89,27 +89,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     >
       {/* Ambient background glow orbs */}
       <div
+        className="hero-orb-drift"
         style={{
           position: 'absolute',
           top: '-10%',
           left: '25%',
           width: '500px',
           height: '500px',
-          background: 'radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%)',
           filter: 'blur(60px)',
           pointerEvents: 'none',
         }}
       />
       <div
+        className="hero-orb-drift"
         style={{
           position: 'absolute',
           top: '30%',
           right: '5%',
           width: '450px',
           height: '450px',
-          background: 'radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(56, 189, 248, 0.13) 0%, transparent 70%)',
           filter: 'blur(70px)',
           pointerEvents: 'none',
+          animationDelay: '-5s',
         }}
       />
 
@@ -170,13 +173,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             }}
           >
             Find your spot.{' '}
-            <span
-              style={{
-                background: 'linear-gradient(135deg, #34D399 0%, #10B981 50%, #A3E635 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
+            <span className="text-shimmer">
               Get moving.
             </span>
           </h1>
@@ -240,7 +237,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {/* Destination Input */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', margin: 0 }}>
+                  <label htmlFor="hero-destination" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', margin: 0 }}>
                     <MapPin size={15} color="#10B981" />
                     <span>Destination / Landmark</span>
                   </label>
@@ -271,6 +268,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 </div>
                 <div style={{ position: 'relative' }}>
                   <input
+                    id="hero-destination"
+                    name="hero-destination"
                     type="text"
                     value={searchParams.location}
                     onChange={(e) => onSearchParamsChange({ location: e.target.value })}
@@ -302,11 +301,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {/* Vehicle Type & Date */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
+                  <label htmlFor="hero-vehicle-type" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
                     <Car size={15} color="#10B981" />
                     <span>Vehicle Category</span>
                   </label>
                   <select
+                    id="hero-vehicle-type"
+                    name="hero-vehicle-type"
                     value={searchParams.vehicleType}
                     onChange={(e) => onSearchParamsChange({ vehicleType: e.target.value as VehicleType })}
                     style={{
@@ -328,11 +329,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 </div>
 
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
+                  <label htmlFor="hero-booking-date" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
                     <Calendar size={15} color="#10B981" />
                     <span>Booking Date</span>
                   </label>
                   <input
+                    id="hero-booking-date"
+                    name="hero-booking-date"
                     type="date"
                     value={searchParams.date}
                     onChange={(e) => onSearchParamsChange({ date: e.target.value })}
@@ -353,11 +356,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {/* Entry & Exit Time */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
+                  <label htmlFor="hero-arrival-time" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
                     <Clock size={15} color="#10B981" />
                     <span>Arrival Window</span>
                   </label>
                   <input
+                    id="hero-arrival-time"
+                    name="hero-arrival-time"
                     type="time"
                     value={searchParams.startTime}
                     onChange={(e) => onSearchParamsChange({ startTime: e.target.value })}
@@ -374,11 +379,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 </div>
 
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
+                  <label htmlFor="hero-departure-time" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginBottom: '6px' }}>
                     <Clock size={15} color="#10B981" />
                     <span>Departure Time</span>
                   </label>
                   <input
+                    id="hero-departure-time"
+                    name="hero-departure-time"
                     type="time"
                     value={searchParams.endTime}
                     onChange={(e) => onSearchParamsChange({ endTime: e.target.value })}

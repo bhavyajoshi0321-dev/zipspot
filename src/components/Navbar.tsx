@@ -12,7 +12,9 @@ import {
   LogIn,
   UserPlus,
   LogOut,
-  UserCircle
+  UserCircle,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -27,6 +29,8 @@ interface NavbarProps {
   userSession?: UserSession | null;
   onOpenAuthModal?: (mode?: 'login' | 'signup') => void;
   onSignOut?: () => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -41,6 +45,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   userSession,
   onOpenAuthModal,
   onSignOut,
+  theme = 'light',
+  onToggleTheme,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -282,6 +288,30 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Car size={15} color="#10B981" />
             My Vehicles
           </button>
+
+          {/* Theme Toggle (Light / Night-Drive) */}
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to Night-Drive dark mode'}
+              title={theme === 'dark' ? 'Light Mode' : 'Night-Drive Dark Mode'}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '10px',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                background: theme === 'dark' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                color: theme === 'dark' ? '#A3E635' : '#E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          )}
 
           {/* Active Bookings / Passes Button */}
           <button

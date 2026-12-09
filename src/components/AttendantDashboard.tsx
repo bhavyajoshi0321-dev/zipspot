@@ -263,10 +263,12 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
 
         {/* Facility Selector Bar */}
         <div style={{ padding: '14px 28px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-          <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569' }}>
+          <label htmlFor="attendant-facility-select" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569' }}>
             Stationed Facility:
           </label>
           <select
+            id="attendant-facility-select"
+            name="attendant-facility-select"
             value={selectedFacilityId}
             onChange={(e) => setSelectedFacilityId(e.target.value)}
             style={{
@@ -335,17 +337,57 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
               marginBottom: '24px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-              <Scan size={20} color="#059669" />
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#121820', margin: 0 }}>
-                ALPR / QR Gate Validation
-              </h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '14px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Scan size={20} color="#059669" />
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#121820', margin: 0 }}>
+                  ALPR / QR Gate Validation
+                </h3>
+              </div>
+
+              {/* Animated SVG Smart Gate Barrier */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  background: '#0F172A',
+                  padding: '6px 12px',
+                  borderRadius: '12px',
+                  border: `1px solid ${actionResult?.type === 'success' ? '#10B981' : '#334155'}`,
+                }}
+              >
+                <svg width="88" height="36" viewBox="0 0 140 72" aria-hidden="true">
+                  {/* Pedestal */}
+                  <rect x="10" y="42" width="28" height="28" rx="4" fill="#1E293B" stroke="#475569" strokeWidth="2" />
+                  <circle
+                    cx="24"
+                    cy="50"
+                    r="4"
+                    fill={actionResult?.type === 'success' ? '#10B981' : actionResult?.type === 'error' ? '#EF4444' : '#F59E0B'}
+                  />
+                  {/* Pivoting Boom Arm */}
+                  <g className={`barrier-arm ${actionResult?.type === 'success' ? 'open' : ''}`}>
+                    <rect x="24" y="54" width="102" height="7" rx="3.5" fill="#F8FAFC" />
+                    <rect x="44" y="54" width="14" height="7" fill="#EF4444" />
+                    <rect x="74" y="54" width="14" height="7" fill="#EF4444" />
+                    <rect x="104" y="54" width="14" height="7" fill="#EF4444" />
+                    <circle cx="24" cy="57.5" r="5" fill="#10B981" />
+                  </g>
+                </svg>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: actionResult?.type === 'success' ? '#34D399' : '#94A3B8' }}>
+                  {actionResult?.type === 'success' ? 'GATE OPEN' : 'GATE LOCKED'}
+                </span>
+              </div>
             </div>
 
             <div style={{ display: 'flex', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
               <input
+                id="attendant-qr-token"
+                name="attendant-qr-token"
+                aria-label="Scan gate pass QR or enter booking reference"
                 type="text"
-                placeholder="Scan gate pass QR or enter Booking Ref (e.g. PW-2026-8842)"
+                placeholder="Scan gate pass QR or enter Booking Ref (e.g. ZIP-2026-8842)"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
                 style={{
@@ -385,7 +427,7 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
               <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Quick Test:</span>
               <button
                 type="button"
-                onClick={() => setTokenInput('PW-2026-8842')}
+                onClick={() => setTokenInput('ZIP-2026-8842')}
                 style={{
                   fontSize: '0.75rem',
                   padding: '4px 8px',
@@ -396,7 +438,7 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
                   fontFamily: 'monospace'
                 }}
               >
-                Ref: PW-2026-8842
+                Ref: ZIP-2026-8842
               </button>
               <button
                 type="button"

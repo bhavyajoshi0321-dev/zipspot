@@ -33,6 +33,24 @@ export const App: React.FC = () => {
   // Role Switcher: 'user' | 'attendant' | 'admin'
   const [currentRole, setCurrentRole] = useState<AppRole>('user');
 
+  // Light / Night-Drive Theme State
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('zipspot_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('zipspot_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
   // Supabase User Auth & Session
   const [userSession, setUserSession] = useState<UserSession | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -462,7 +480,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#F8FAFC' }}>
+    <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-subtle)' }}>
       {/* 1. TOP NAVBAR */}
       <Navbar
         currentRole={currentRole}
@@ -481,6 +499,8 @@ export const App: React.FC = () => {
           setShowAuthModal(true);
         }}
         onSignOut={handleSignOut}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
       />
 
       {/* 2. HERO SECTION */}
@@ -528,6 +548,7 @@ export const App: React.FC = () => {
         onDismissLocationError={() => setLocationError(null)}
         onRefreshAvailability={handleRefreshAvailability}
         isRefreshingAvailability={isRefreshingAvailability}
+        theme={theme}
       />
 
       {/* 4. DEDICATED INTERACTIVE SLOT SELECTOR SECTION (WHEN ACTIVE) */}

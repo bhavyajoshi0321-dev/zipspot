@@ -28,7 +28,8 @@ import {
   AlertTriangle,
   X,
   Layers,
-  Loader2
+  Loader2,
+  Heart
 } from 'lucide-react';
 
 interface ParkingDiscoveryProps {
@@ -49,6 +50,7 @@ interface ParkingDiscoveryProps {
   onDismissLocationError?: () => void;
   onRefreshAvailability?: () => void;
   isRefreshingAvailability?: boolean;
+  theme?: 'light' | 'dark';
 }
 
 export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
@@ -69,10 +71,37 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
   onDismissLocationError,
   onRefreshAvailability,
   isRefreshingAvailability = false,
+  theme = 'light',
 }) => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isMapExpanded, setIsMapExpanded] = useState(false);
   const [showingAlternativesForId, setShowingAlternativesForId] = useState<string | null>(null);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('zipspot_favorites');
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleFavorite = (e: React.MouseEvent, facId: string) => {
+    e.stopPropagation();
+    setFavoriteIds((prev) => {
+      const next = prev.includes(facId) ? prev.filter((id) => id !== facId) : [...prev, facId];
+      try {
+        localStorage.setItem('zipspot_favorites', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const displayedFacilities = onlyFavorites
+    ? facilities.filter((f) => favoriteIds.includes(f.id))
+    : facilities;
 
   const toggleAmenity = (amenity: string) => {
     const current = filterState.amenities;
@@ -103,7 +132,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
               <Sparkles size={12} /> Gujarat Urban Mobility Network
             </span>
             <span style={{ fontSize: '0.85rem', color: '#64748B' }}>
-              Showing {facilities.length} verified parking facilities ({filterState.city || 'All Cities'})
+              Showing {displayedFacilities.length} verified parking facilities ({filterState.city || 'All Cities'})
             </span>
 
             {/* Availability Freshness Indicator & Manual Sync */}
@@ -363,6 +392,9 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           <div style={{ position: 'relative' }}>
             <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '12px' }} />
             <input
+              id="discovery-search"
+              name="discovery-search"
+              aria-label="Search parking facilities or streets"
               type="text"
               value={filterState.searchQuery}
               onChange={(e) => onFilterChange({ searchQuery: e.target.value })}
@@ -381,6 +413,9 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           {/* Area Dropdown */}
           <div>
             <select
+              id="discovery-area"
+              name="discovery-area"
+              aria-label="Filter by area"
               value={filterState.area}
               onChange={(e) => onFilterChange({ area: e.target.value })}
               style={{
@@ -404,6 +439,9 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           {/* Vehicle Type Filter */}
           <div>
             <select
+              id="discovery-vehicle-type"
+              name="discovery-vehicle-type"
+              aria-label="Filter by vehicle category"
               value={filterState.vehicleType}
               onChange={(e) => onFilterChange({ vehicleType: e.target.value as any })}
               style={{
@@ -426,6 +464,9 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           {/* Sorting */}
           <div>
             <select
+              id="discovery-sort"
+              name="discovery-sort"
+              aria-label="Sort parking facilities"
               value={filterState.sortBy}
               onChange={(e) => onFilterChange({ sortBy: e.target.value as any })}
               style={{
@@ -460,10 +501,12 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
             borderTop: '1px solid #F1F5F9',
           }}
         >
-          {/* Quick Price & Availability checkboxes */}
+          {/* Quick Price, Favorites & Availability checkboxes */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+            <label htmlFor="discovery-only-available" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
               <input
+                id="discovery-only-available"
+                name="discovery-only-available"
                 type="checkbox"
                 checked={filterState.onlyAvailable}
                 onChange={(e) => onFilterChange({ onlyAvailable: e.target.checked })}
@@ -472,10 +515,25 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
               <span>High Availability Only (&gt;20 Spots)</span>
             </label>
 
+            <label htmlFor="discovery-only-favorites" style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: onlyFavorites ? '#E11D48' : '#334155' }}>
+              <input
+                id="discovery-only-favorites"
+                name="discovery-only-favorites"
+                type="checkbox"
+                checked={onlyFavorites}
+                onChange={(e) => setOnlyFavorites(e.target.checked)}
+                style={{ width: 16, height: 16, accentColor: '#E11D48' }}
+              />
+              <Heart size={14} fill={onlyFavorites ? '#E11D48' : 'none'} color="#E11D48" />
+              <span>Saved ({favoriteIds.length})</span>
+            </label>
+
             {/* Max Hourly Rate slider (INR) */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem' }}>
-              <span style={{ color: '#64748B' }}>Max Rate:</span>
+              <label htmlFor="discovery-max-price" style={{ color: '#64748B' }}>Max Rate:</label>
               <input
+                id="discovery-max-price"
+                name="discovery-max-price"
                 type="range"
                 min="15"
                 max="60"
@@ -574,7 +632,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
       </div>
 
       {/* Facilities Empty State */}
-      {facilities.length === 0 ? (
+      {displayedFacilities.length === 0 ? (
         <div
           style={{
             background: '#FFFFFF',
@@ -605,7 +663,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           <p style={{ color: '#64748B', maxWidth: '440px', margin: '0 auto 20px auto', fontSize: '0.9rem' }}>
             Try selecting "All Cities", increasing your max price budget, or resetting filters to explore all Gujarat smart parking decks.
           </p>
-          <button onClick={onResetFilters} className="btn-primary">
+          <button onClick={() => { setOnlyFavorites(false); onResetFilters(); }} className="btn-primary">
             <RotateCcw size={16} />
             <span>Reset All Filters</span>
           </button>
@@ -640,7 +698,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
               }}
             >
               <InteractiveMap
-                facilities={facilities}
+                facilities={displayedFacilities}
                 selectedFacility={selectedFacility}
                 onSelectFacility={onSelectFacility}
                 onOpenSlotSelector={onOpenSlotSelector}
@@ -649,6 +707,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
                 userLocation={userLocation}
                 onLocateMe={onLocateMe}
                 isLocating={isLocating}
+                theme={theme}
               />
             </div>
           )}
@@ -668,7 +727,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
               paddingRight: isMapExpanded || viewMode === 'grid' ? '0' : '6px',
             }}
           >
-            {facilities.map((fac) => {
+            {displayedFacilities.map((fac) => {
               const isSelected = selectedFacility?.id === fac.id;
               const isLowSpots = fac.availableSlots < 10;
 
@@ -729,6 +788,35 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
                         {fac.city}
                       </span>
                     </div>
+
+                    {/* Save / Favorite Hub Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavorite(e, fac.id)}
+                      aria-label={favoriteIds.includes(fac.id) ? `Remove ${fac.name} from saved hubs` : `Save ${fac.name} to favorites`}
+                      title={favoriteIds.includes(fac.id) ? 'Saved Hub' : 'Save Hub'}
+                      style={{
+                        position: 'absolute',
+                        top: '10px',
+                        right: '10px',
+                        width: 34,
+                        height: 34,
+                        borderRadius: '50%',
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        backdropFilter: 'blur(6px)',
+                        border: '1px solid rgba(255, 255, 255, 0.2)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Heart
+                        size={16}
+                        color={favoriteIds.includes(fac.id) ? '#FB7185' : '#FFFFFF'}
+                        fill={favoriteIds.includes(fac.id) ? '#FB7185' : 'none'}
+                      />
+                    </button>
 
                     {/* Price Tag Badge */}
                     <div

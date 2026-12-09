@@ -24,6 +24,7 @@ interface InteractiveMapProps {
   userLocation?: [number, number] | null;
   onLocateMe?: () => void;
   isLocating?: boolean;
+  theme?: 'light' | 'dark';
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -36,9 +37,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   userLocation,
   onLocateMe,
   isLocating = false,
+  theme = 'light',
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<{ [key: string]: L.Marker }>({});
   const userMarkerRef = useRef<L.Marker | null>(null);
   const [tileStatus, setTileStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
@@ -91,6 +94,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       osmTileLayer.on('tileerror', () => setTileStatus('fallback'));
 
       osmTileLayer.addTo(map);
+      tileLayerRef.current = osmTileLayer;
       mapInstanceRef.current = map;
     }
 
@@ -113,6 +117,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       resizeObserver.disconnect();
     };
   }, []);
+
+  // Switch tile layer cleanly between Light (OSM) and Night-Drive (Carto Dark)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !tileLayerRef.current) return;
+    const url =
+      theme === 'dark'
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    tileLayerRef.current.setUrl(url);
+  }, [theme]);
 
   // Update Facility Markers
   useEffect(() => {

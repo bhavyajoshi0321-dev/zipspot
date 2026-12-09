@@ -2,11 +2,12 @@
 
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Color Palette */
   --navy-950: #060e1a;
-  --navy-900: #0a192f;
+  --navy-900: #121820;
   --navy-800: #0f2744;
   --navy-700: #1e3a5f;
   --navy-600: #2a4d7d;
@@ -46,9 +47,9 @@
 
   /* Surfaces & Borders */
   --bg-primary: #ffffff;
-  --bg-subtle: #f8fafc;
+  --bg-subtle: #fafaf8;
   --bg-card: #ffffff;
-  --border-subtle: #e2e8f0;
+  --border-subtle: #e5e7eb;
   --border-focus: #10b981;
 
   /* Shadow system */
@@ -83,16 +84,29 @@ html {
 body {
   min-height: 100vh;
   overflow-x: hidden;
-  background-color: #f8fafc;
+  background-color: var(--bg-subtle);
   color: var(--navy-900);
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Typography Helpers */
-h1, h2, h3, h4, h5, h6 {
+h1, h2, h3 {
+  font-family: var(--font-display);
+  color: var(--navy-900);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+h4, h5, h6 {
   color: var(--navy-900);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.25;
+}
+
+[style*="--font-mono"], .tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 p {
@@ -366,7 +380,7 @@ a {
 }
 
 /* ==========================================================================
-   PARKWISE MOTION DESIGN SYSTEM — PREMIUM MOBILITY TECH ACCENTS
+   ZIPSPOT MOTION DESIGN SYSTEM — EDITORIAL MOBILITY TECH ACCENTS
    ========================================================================== */
 
 /* Hero Cyber Grid Canvas */
@@ -631,6 +645,93 @@ a {
   border: 3px solid #FFFFFF;
   box-shadow: 0 0 12px rgba(37, 99, 235, 0.75), 0 2px 6px rgba(0, 0, 0, 0.3);
   z-index: 10;
+}
+
+/* Kinetic Gradient Shimmer & Ambient Orb Drift */
+@keyframes textShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.text-shimmer {
+  background: linear-gradient(120deg, #34d399 0%, #a3e635 35%, #10b981 65%, #34d399 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textShimmer 5.5s ease-in-out infinite;
+}
+
+@keyframes orbDrift {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(18px, -14px) scale(1.06); }
+}
+
+.hero-orb-drift {
+  animation: orbDrift 11s ease-in-out infinite;
+}
+
+.dot-matrix-bg {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+[data-theme="dark"] .dot-matrix-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+}
+
+/* Animated Gate Barrier Arm (Attendant Dashboard) */
+.barrier-arm {
+  transform-origin: 24px 58px;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotate(0deg);
+}
+
+.barrier-arm.open {
+  transform: rotate(-72deg);
+}
+
+/* Night-Drive Dark Theme Overrides */
+[data-theme="dark"] {
+  --bg-primary: #111827;
+  --bg-subtle: #0b111a;
+  --bg-card: #111827;
+  --border-subtle: #1f2937;
+  --navy-900: #f1f5f9;
+  --slate-900: #f8fafc;
+  --slate-700: #cbd5e1;
+  --slate-600: #94a3b8;
+  --slate-500: #94a3b8;
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .app-shell {
+  background: #0b111a !important;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .card-hover,
+[data-theme="dark"] .modal-content {
+  background: #111827 !important;
+  border-color: #1f2937 !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background: #334155;
+}
+
+[data-theme="dark"] .badge-slate {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
 }
 
 /* Animation utilities */
