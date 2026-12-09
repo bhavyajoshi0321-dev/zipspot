@@ -384,6 +384,14 @@ export const App: React.FC = () => {
     });
   }, [syncedFacilities, filterState, userLocation]);
 
+  // Effective selected facility (tracks filtered list automatically when city/filters change)
+  const effectiveSelectedFacility = useMemo(() => {
+    if (selectedFacility && filteredFacilities.some((f) => f.id === selectedFacility.id)) {
+      return selectedFacility;
+    }
+    return filteredFacilities[0] ?? null;
+  }, [selectedFacility, filteredFacilities]);
+
   // Calculate duration in hours from searchParams
   const durationHours = useMemo(() => {
     const [sH, sM] = searchParams.startTime.split(':').map(Number);
@@ -535,7 +543,7 @@ export const App: React.FC = () => {
         filterState={filterState}
         onFilterChange={(updates) => setFilterState((prev) => ({ ...prev, ...updates }))}
         onResetFilters={handleResetFilters}
-        selectedFacility={selectedFacility}
+        selectedFacility={effectiveSelectedFacility}
         onSelectFacility={(fac) => setSelectedFacility(fac)}
         onOpenDetails={(fac) => setActiveFacilityForDetail(fac)}
         onOpenSlotSelector={handleOpenSlotSelector}

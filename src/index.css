@@ -323,6 +323,90 @@ a {
   z-index: 10;
 }
 
+/* Push top-right zoom controls cleanly below our floating map toolbar */
+.leaflet-top.leaflet-right {
+  top: 58px;
+  right: 6px;
+}
+
+/* Sticky navbar scroll offset for section anchors */
+#discovery,
+#map-section,
+#slot-selector-section {
+  scroll-margin-top: 88px;
+}
+
+/* Responsive split map + cards layout */
+@media (max-width: 960px) {
+  .discovery-split-container {
+    grid-template-columns: 1fr !important;
+  }
+
+  .discovery-map-wrapper {
+    position: relative !important;
+    top: 0 !important;
+    height: 480px !important;
+  }
+}
+
+/* Night-Drive dark mode for Leaflet controls, popups, and map overlays */
+[data-theme="dark"] .leaflet-control-zoom a {
+  background-color: #111827 !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .leaflet-control-zoom a:hover {
+  background-color: #1e293b !important;
+}
+
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(17, 24, 39, 0.85) !important;
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup-tip {
+  background: #111827 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #334155;
+}
+
+[data-theme="dark"] .leaflet-popup-content strong {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .leaflet-popup-content p {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .map-control-pill {
+  background: rgba(17, 24, 39, 0.94) !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .map-control-pill.is-active {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #3b82f6 !important;
+}
+
+[data-theme="dark"] .map-overlay-card {
+  background: rgba(17, 24, 39, 0.96) !important;
+  color: #f1f5f9 !important;
+  border-color: #10b981 !important;
+}
+
+[data-theme="dark"] .map-overlay-card h4,
+[data-theme="dark"] .map-overlay-card span {
+  color: #e2e8f0;
+}
+
 .custom-map-marker {
   background: transparent;
   border: none;

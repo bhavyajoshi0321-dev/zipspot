@@ -687,6 +687,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           {/* Split / Expanded Mode: Embedded Leaflet Map */}
           {viewMode === 'split' && (
             <div
+              className="discovery-map-wrapper"
               style={{
                 position: isMapExpanded ? 'relative' : 'sticky',
                 top: '90px',

@@ -44,6 +44,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<{ [key: string]: L.Marker }>({});
   const userMarkerRef = useRef<L.Marker | null>(null);
+  const prevFacilitiesKeyRef = useRef<string>('');
+  const prevZoomSelectedIdRef = useRef<string | null>(null);
   const [tileStatus, setTileStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [showOverlayCard, setShowOverlayCard] = useState(true);
   const [prevSelectedId, setPrevSelectedId] = useState<string | null>(selectedFacility?.id ?? null);
@@ -53,8 +55,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     userLocationRef.current = userLocation;
   }, [userLocation]);
 
+  // Only show selected facility in map overlay if it exists in the current filtered facilities
+  const visibleSelectedFacility =
+    selectedFacility && facilities.some((f) => f.id === selectedFacility.id)
+      ? selectedFacility
+      : null;
+
   // Re-open card if user selects a different facility (render-time state sync)
-  const currentSelectedId = selectedFacility?.id ?? null;
+  const currentSelectedId = visibleSelectedFacility?.id ?? null;
   if (currentSelectedId !== prevSelectedId) {
     setPrevSelectedId(currentSelectedId);
     if (selectedFacility) {
@@ -75,8 +83,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         zoomControl: false,
       });
 
-      // Add zoom control at bottom right
-      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      // Add zoom control at top-right (below top toolbar, clear of bottom overlay card)
+      L.control.zoom({ position: 'topright' }).addTo(map);
 
       // Primary: Official OpenStreetMap tile layer with attribution
       const osmTileLayer = L.tileLayer(
@@ -189,20 +197,32 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       markersRef.current[fac.id] = marker;
     });
 
-    // If a facility is selected, center map on it
-    if (selectedFacility && map) {
-      map.flyTo(selectedFacility.coordinates, 15, {
-        duration: 1.0,
+    // Frame map cleanly: re-fit bounds when filtered facility list changes, or fly to newly selected marker
+    const facilitiesKey = facilities.map((f) => f.id).join(',');
+    const listChanged = facilitiesKey !== prevFacilitiesKeyRef.current;
+
+    if (listChanged) {
+      prevFacilitiesKeyRef.current = facilitiesKey;
+      prevZoomSelectedIdRef.current = visibleSelectedFacility?.id ?? null;
+      if (facilities.length > 0 && !userLocationRef.current) {
+        const bounds = L.latLngBounds(facilities.map((f) => f.coordinates));
+        map.fitBounds(bounds, {
+          paddingTopLeft: [24, 72],
+          paddingBottomRight: [24, 130],
+          maxZoom: 14,
+        });
+      }
+    } else if (visibleSelectedFacility && visibleSelectedFacility.id !== prevZoomSelectedIdRef.current) {
+      prevZoomSelectedIdRef.current = visibleSelectedFacility.id;
+      map.flyTo(visibleSelectedFacility.coordinates, 15, {
+        duration: 0.9,
       });
-      const selectedMarker = markersRef.current[selectedFacility.id];
+      const selectedMarker = markersRef.current[visibleSelectedFacility.id];
       if (selectedMarker) {
         selectedMarker.openPopup();
       }
-    } else if (facilities.length > 0 && map && !userLocationRef.current) {
-      const bounds = L.latLngBounds(facilities.map((f) => f.coordinates));
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
-  }, [facilities, selectedFacility, onSelectFacility]);
+  }, [facilities, visibleSelectedFacility, onSelectFacility]);
 
   // Update User Geolocation Marker
   useEffect(() => {
@@ -254,17 +274,21 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       if (userLocation) {
         bounds.extend(userLocation);
       }
-      mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50] });
+      mapInstanceRef.current.fitBounds(bounds, {
+        paddingTopLeft: [24, 72],
+        paddingBottomRight: [24, 130],
+        maxZoom: 14,
+      });
     }
   };
 
   // Distance from user to selected facility
-  const straightLineDistanceToSelected = selectedFacility && userLocation
+  const straightLineDistanceToSelected = visibleSelectedFacility && userLocation
     ? calculateHaversineDistanceKm(
         userLocation[0],
         userLocation[1],
-        selectedFacility.coordinates[0],
-        selectedFacility.coordinates[1]
+        visibleSelectedFacility.coordinates[0],
+        visibleSelectedFacility.coordinates[1]
       )
     : null;
 
@@ -304,7 +328,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <button
               onClick={onLocateMe}
               disabled={isLocating}
-              className="btn-secondary"
+              className={`btn-secondary map-control-pill ${userLocation ? 'is-active' : ''}`}
               style={{
                 padding: '7px 12px',
                 fontSize: '0.8rem',
@@ -331,7 +355,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
           <button
             onClick={handleRecenter}
-            className="btn-secondary"
+            className="btn-secondary map-control-pill"
             style={{
               padding: '7px 12px',
               fontSize: '0.8rem',
@@ -346,6 +370,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </button>
 
           <div
+            className="map-control-pill"
             style={{
               background: 'rgba(255, 255, 255, 0.95)',
               backdropFilter: 'blur(8px)',
@@ -369,7 +394,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {onToggleExpand && (
           <button
             onClick={onToggleExpand}
-            className="btn-secondary"
+            className="btn-secondary map-control-pill"
             style={{
               padding: '7px 12px',
               fontSize: '0.8rem',
@@ -391,47 +416,48 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       </div>
 
       {/* Selected Facility Sleek Dismissible Overlay Card */}
-      {selectedFacility && showOverlayCard && (
+      {visibleSelectedFacility && showOverlayCard && (
         <div
+          className="map-overlay-card"
           style={{
             position: 'absolute',
-            bottom: '14px',
+            bottom: '28px',
             left: '14px',
             right: '14px',
-            maxWidth: '620px',
+            maxWidth: '580px',
             margin: '0 auto',
             zIndex: 400,
             background: 'rgba(255, 255, 255, 0.98)',
             backdropFilter: 'blur(12px)',
             borderRadius: '16px',
-            padding: '14px 18px',
+            padding: '12px 16px',
             boxShadow: '0 12px 30px rgba(15, 23, 42, 0.16)',
             border: '1.5px solid #10B981',
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '12px',
+            gap: '10px',
           }}
         >
-          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+          <div style={{ flex: '1 1 220px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
               <span className="badge badge-emerald" style={{ padding: '2px 7px', fontSize: '0.72rem' }}>
-                <CheckCircle2 size={11} /> {selectedFacility.city}
+                <CheckCircle2 size={11} /> {visibleSelectedFacility.city}
               </span>
               <span style={{ fontSize: '0.75rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {selectedFacility.area} • {selectedFacility.verificationStatus === 'verified_municipal' ? 'RMC Municipal' : 'Verified Commercial'}
+                {visibleSelectedFacility.area} • {visibleSelectedFacility.verificationStatus === 'verified_municipal' ? 'RMC Municipal' : 'Verified Commercial'}
               </span>
             </div>
-            <h4 style={{ fontSize: '1rem', color: '#0A192F', margin: '2px 0', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {selectedFacility.name}
+            <h4 style={{ fontSize: '0.96rem', color: '#0A192F', margin: '2px 0', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {visibleSelectedFacility.name}
             </h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.82rem', marginTop: '4px' }}>
               <span style={{ color: '#059669', fontWeight: 700 }}>
-                ● {selectedFacility.availableSlots} bays open
+                ● {visibleSelectedFacility.availableSlots} bays open
               </span>
               <span style={{ color: '#0F172A', fontWeight: 700 }}>
-                ₹{selectedFacility.hourlyRate.toFixed(0)}/hr
+                ₹{visibleSelectedFacility.hourlyRate.toFixed(0)}/hr
               </span>
               {straightLineDistanceToSelected !== null && (
                 <span style={{ color: '#2563EB', fontWeight: 600, fontSize: '0.78rem' }}>
@@ -444,7 +470,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {/* Direct navigation link */}
             <a
-              href={getDirectionsUrl(selectedFacility.coordinates[0], selectedFacility.coordinates[1], selectedFacility.name)}
+              href={getDirectionsUrl(visibleSelectedFacility.coordinates[0], visibleSelectedFacility.coordinates[1], visibleSelectedFacility.name)}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-secondary"
@@ -464,7 +490,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             </a>
 
             <button
-              onClick={() => onOpenSlotSelector(selectedFacility)}
+              onClick={() => onOpenSlotSelector(visibleSelectedFacility)}
               className="btn-primary"
               style={{ padding: '7px 14px', fontSize: '0.85rem' }}
             >
