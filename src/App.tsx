@@ -598,6 +598,9 @@ export const App: React.FC = () => {
             onSlotSelected={handleSlotSelected}
             onClose={() => setActiveFacilityForSlot(null)}
             bookedSlotIds={activeBookedSlotIds}
+            bookingDate={searchParams.date}
+            startTime={searchParams.startTime}
+            endTime={searchParams.endTime}
           />
         </section>
       )}

@@ -25,7 +25,10 @@ function isNetworkFailure(message?: string): boolean {
     lower.includes('fetch failed') ||
     lower.includes('networkerror') ||
     lower.includes('network request failed') ||
-    lower.includes('err_name_not_resolved')
+    lower.includes('err_name_not_resolved') ||
+    lower.includes('<!doctype html') ||
+    lower.includes('error code 526') ||
+    lower.includes('hibernation-pool')
   );
 }
 
@@ -120,6 +123,45 @@ export async function fetchSlotsFromSupabase(facilityId: string): Promise<Parkin
     console.error(`Error querying slots for ${facilityId}:`, err);
     const mockMatch = MOCK_FACILITIES.find(f => f.id === facilityId);
     return mockMatch ? mockMatch.slots : [];
+  }
+}
+
+/**
+ * Fetch booked slot codes from Supabase reservations overlapping the requested window
+ */
+export async function fetchFacilityBookedSlotsFromSupabase(
+  facilityId: string,
+  date: string,
+  startTime: string,
+  endTime: string
+): Promise<string[]> {
+  try {
+    const { data, error } = await supabase
+      .from('reservations')
+      .select('slot_code, start_time, end_time, status')
+      .eq('facility_id', facilityId)
+      .eq('date', date)
+      .in('status', ['active', 'pending']);
+
+    if (error || !data) {
+      return [];
+    }
+
+    const toMins = (t: string) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const reqStart = toMins(startTime);
+    const reqEnd = toMins(endTime);
+
+    return data
+      .filter((r: any) => {
+        if (!r.start_time || !r.end_time) return true;
+        return reqStart < toMins(r.end_time) && reqEnd > toMins(r.start_time);
+      })
+      .map((r: any) => String(r.slot_code));
+  } catch {
+    return [];
   }
 }
 

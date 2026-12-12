@@ -1,5 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { ParkingFacility, ParkingSlot, SlotStatus, SlotType, VehicleType } from '../types';
+import {
+  fetchSlotsFromSupabase,
+  fetchFacilityBookedSlotsFromSupabase,
+  subscribeToSlotUpdates,
+} from '../services/supabase';
 import { 
   Car, 
   Zap, 
@@ -22,6 +27,9 @@ interface SlotSelectorProps {
   onSlotSelected: (slot: ParkingSlot) => void;
   onClose?: () => void;
   bookedSlotIds?: string[];
+  bookingDate?: string;
+  startTime?: string;
+  endTime?: string;
 }
 
 export const SlotSelector: React.FC<SlotSelectorProps> = ({
@@ -30,10 +38,16 @@ export const SlotSelector: React.FC<SlotSelectorProps> = ({
   initialVehicleType,
   onSlotSelected,
   bookedSlotIds = [],
+  bookingDate,
+  startTime,
+  endTime,
 }) => {
   const [activeFloor, setActiveFloor] = useState<number>(1);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [prevFacilityId, setPrevFacilityId] = useState(facility.id);
+  const [liveSlots, setLiveSlots] = useState<ParkingSlot[] | null>(null);
+  const [remoteBookedIds, setRemoteBookedIds] = useState<string[]>([]);
+  const [isRealtimeSynced, setIsRealtimeSynced] = useState(false);
   const [typeFilter, setTypeFilter] = useState<SlotType | 'all'>(
     initialVehicleType === 'ev' ? 'ev' : initialVehicleType === 'two-wheeler' ? 'two-wheeler' : 'all'
   );
@@ -43,28 +57,86 @@ export const SlotSelector: React.FC<SlotSelectorProps> = ({
     setPrevFacilityId(facility.id);
     setSelectedSlotId(null);
     setActiveFloor(1);
+    setLiveSlots(null);
+    setRemoteBookedIds([]);
+    setIsRealtimeSynced(false);
   }
 
+  // Fetch live Supabase slots & overlapping remote reservations + subscribe to Realtime updates
+  useEffect(() => {
+    let isMounted = true;
+    const syncLiveInventory = async () => {
+      try {
+        const [slotsData, remoteBooked] = await Promise.all([
+          fetchSlotsFromSupabase(facility.id),
+          bookingDate && startTime && endTime
+            ? fetchFacilityBookedSlotsFromSupabase(facility.id, bookingDate, startTime, endTime)
+            : Promise.resolve([]),
+        ]);
+        if (!isMounted) return;
+        if (slotsData && slotsData.length > 0) {
+          setLiveSlots(slotsData);
+          setIsRealtimeSynced(true);
+        }
+        setRemoteBookedIds(remoteBooked);
+      } catch {
+        // Keep initial facility.slots fallback
+      }
+    };
+
+    syncLiveInventory();
+
+    const unsubscribe = subscribeToSlotUpdates(facility.id, (payload) => {
+      const updated = payload?.new;
+      if (!isMounted || !updated?.slot_code) return;
+      setLiveSlots((prev) => {
+        const base = prev ?? facility.slots;
+        return base.map((slot) =>
+          slot.id === updated.slot_code
+            ? {
+                ...slot,
+                status: (updated.status as SlotStatus) || slot.status,
+                rateMultiplier: Number(updated.rate_multiplier) || slot.rateMultiplier,
+              }
+            : slot
+        );
+      });
+      setIsRealtimeSynced(true);
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [facility.id, facility.slots, bookingDate, startTime, endTime]);
+
+  const mergedBookedSlotIds = useMemo(
+    () => Array.from(new Set([...bookedSlotIds, ...remoteBookedIds])),
+    [bookedSlotIds, remoteBookedIds]
+  );
+
+  const activeSlotsSource = liveSlots ?? facility.slots;
+
   // Derive effective selection (if selected bay became booked, treat as null)
-  const effectiveSelectedSlotId = (selectedSlotId && !bookedSlotIds.includes(selectedSlotId))
+  const effectiveSelectedSlotId = (selectedSlotId && !mergedBookedSlotIds.includes(selectedSlotId))
     ? selectedSlotId
     : null;
 
   // Compute floor slots with dynamic booked override
   const floorSlots = useMemo(() => {
-    return facility.slots.filter((s) => s.floor === activeFloor).map((slot) => {
-      if (bookedSlotIds.includes(slot.id)) {
+    return activeSlotsSource.filter((s) => s.floor === activeFloor).map((slot) => {
+      if (mergedBookedSlotIds.includes(slot.id)) {
         return { ...slot, status: 'reserved' as SlotStatus };
       }
       return slot;
     });
-  }, [facility.slots, activeFloor, bookedSlotIds]);
+  }, [activeSlotsSource, activeFloor, mergedBookedSlotIds]);
 
   const selectedSlot = useMemo(() => {
-    const slot = facility.slots.find((s) => s.id === effectiveSelectedSlotId);
+    const slot = activeSlotsSource.find((s) => s.id === effectiveSelectedSlotId);
     if (!slot || slot.floor !== activeFloor) return null;
     return slot;
-  }, [facility.slots, effectiveSelectedSlotId, activeFloor]);
+  }, [activeSlotsSource, effectiveSelectedSlotId, activeFloor]);
 
   // Status counts for legend
   const stats = useMemo(() => {
@@ -127,7 +199,7 @@ export const SlotSelector: React.FC<SlotSelectorProps> = ({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
             <span className="badge badge-emerald">
-              <Sparkles size={12} /> Interactive Floor Plan
+              <Sparkles size={12} /> {isRealtimeSynced ? 'Live PostgreSQL Floor Sync' : 'Interactive Floor Plan'}
             </span>
             <span style={{ fontSize: '0.85rem', color: '#64748B' }}>
               {facility.address}

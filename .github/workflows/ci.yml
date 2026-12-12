@@ -30,5 +30,8 @@ jobs:
       - name: Type-check and build production bundle
         run: npm run build
 
+      - name: Run unit tests
+        run: npm run test:unit
+
       - name: Run automated verification suite
         run: npm test

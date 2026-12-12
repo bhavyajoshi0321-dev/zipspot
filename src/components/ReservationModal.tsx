@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import type { Booking, ParkingFacility, ParkingSlot, VehicleType } from '../types';
 import { checkSlotConflict, saveBooking } from '../utils/storage';
+import { lookupGujaratRto } from '../utils/rto';
 import { createReservationAtomic } from '../services/supabase';
 import { 
   createRazorpayOrder, 
@@ -762,20 +763,11 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                   }}
                 />
                 {(() => {
-                  const rtoMap: Record<string, string> = {
-                    'GJ-01': 'Ahmedabad',
-                    'GJ-03': 'Rajkot',
-                    'GJ-05': 'Surat',
-                    'GJ-06': 'Vadodara',
-                    'GJ-18': 'Gandhinagar',
-                    'GJ-27': 'Ahmedabad East',
-                  };
-                  const prefix = licensePlate.trim().toUpperCase().slice(0, 5);
-                  const rtoCity = rtoMap[prefix];
-                  if (!rtoCity) return null;
+                  const rto = lookupGujaratRto(licensePlate);
+                  if (!rto) return null;
                   return (
                     <span style={{ display: 'inline-block', marginTop: '4px', fontSize: '0.72rem', fontWeight: 700, color: '#059669' }}>
-                      ✓ Verified Gujarat RTO ({prefix} · {rtoCity})
+                      ✓ Verified Gujarat RTO ({rto.prefix} · {rto.district})
                     </span>
                   );
                 })()}

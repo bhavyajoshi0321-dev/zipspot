@@ -166,3 +166,51 @@ export async function handleVerifyPayment(req: ApiRequest, res: ServerResponse) 
     sendJson(res, 500, { success: false, error: msg });
   }
 }
+
+export function verifyWebhookSignature(rawBody: string, signature: string, secret: string): boolean {
+  if (!rawBody || !signature || !secret) return false;
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  if (signature.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected, 'utf-8'), Buffer.from(signature, 'utf-8'));
+}
+
+export async function handleRazorpayWebhook(req: ApiRequest, res: ServerResponse) {
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { success: false, error: 'Method not allowed' });
+    return;
+  }
+
+  try {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || '';
+    if (!secret) {
+      sendJson(res, 503, { success: false, error: 'Webhook secret not configured' });
+      return;
+    }
+
+    const rawBody =
+      req.body && typeof req.body === 'object'
+        ? JSON.stringify(req.body)
+        : await new Promise<string>((resolve, reject) => {
+            let raw = '';
+            req.on('data', (chunk) => {
+              raw += chunk;
+            });
+            req.on('end', () => resolve(raw));
+            req.on('error', reject);
+          });
+
+    const sigHeader = req.headers['x-razorpay-signature'];
+    const signature = Array.isArray(sigHeader) ? sigHeader[0] : sigHeader || '';
+
+    if (!verifyWebhookSignature(rawBody, signature, secret)) {
+      sendJson(res, 401, { success: false, error: 'Invalid webhook signature' });
+      return;
+    }
+
+    const event = JSON.parse(rawBody || '{}') as { event?: string };
+    sendJson(res, 200, { received: true, event: event.event || 'unknown' });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Webhook processing failed';
+    sendJson(res, 500, { success: false, error: msg });
+  }
+}
