@@ -1,8 +1,12 @@
 # ZipSpot — Smart Parking Reservation & Management System
 **Find your spot. Get moving.**
 
+[![ZipSpot CI](https://github.com/bhavyajoshi0321-dev/zipspot/actions/workflows/ci.yml/badge.svg)](https://github.com/bhavyajoshi0321-dev/zipspot/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-zipspot.vercel.app-059669?style=flat&logo=vercel)](https://zipspot.vercel.app)
+
+> **Live App**: [https://zipspot.vercel.app](https://zipspot.vercel.app)
 > Official Submission for **TECHNOPLANET 2026 · Code2Web Round 2**
-> Stack: **React 19 + TypeScript + Vite + Supabase PostgreSQL**
+> Stack: **React 19 + TypeScript + Vite + Leaflet + Supabase PostgreSQL + Vercel Functions**
 
 ---
 
@@ -23,10 +27,15 @@
 4. **Atomic Concurrency Protection**:
    - `create_reservation_atomic` RPC locks slot rows (`FOR UPDATE`), checks interval overlap collisions, calculates authoritative database pricing, and enforces minimum 30-minute booking rules.
 5. **Attendant Gate Operations**:
-   - Barrier check-in via QR pass token with duplicate-entry protection and mandatory payment verification checks.
+   - Barrier check-in via QR pass token, live webcam `BarcodeDetector` QR scanner, or QR image upload with duplicate-entry protection, animated gate barrier arm, and mandatory payment verification checks.
    - Barrier check-out with automatic session completion and overtime charge calculations.
-6. **Smart Match Recommendation Engine**:
+6. **Smart Match & Interactive Map**:
    - Multi-variable scoring factoring distance, price, live availability, EV fast charging, and covered canopy protection.
+   - Auto-fitting Leaflet map across Gujarat cities with **Night-Drive Dark Mode** (`CartoDB Dark Matter` tiles), saved/favorite hubs, and direct Google Maps navigation.
+7. **Driver Experience, Multi-Language & PWA**:
+   - **English / ગુજરાતી / हिन्दी** (`EN | ગુજ | हिं`) language switcher.
+   - Exportable **PNG Digital Parking Pass** cards, `+1 hr` conflict-checked session extension, and `< 15m` expiry alerts.
+   - Installable **PWA** (`192×192` & `512×512` icons + offline service worker cache).
 
 ---
 
@@ -90,9 +99,10 @@ The central administrator console is secured via Supabase Auth backend validatio
    ```
    Open `http://localhost:5173/` in your browser.
 
-5. **Run Automated Integrity & Security Tests**:
+5. **Run Unit Tests & Automated Integrity / Security Suite**:
    ```bash
-   node test_verification.mjs
+   npm run test:unit
+   npm test
    ```
 
 6. **Production Build**:
