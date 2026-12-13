@@ -36,3 +36,8 @@ dist-ssr
 
 .vercel
 .env*
+
+# Playwright E2E test artifacts
+playwright-report/
+test-results/
+blob-report/
