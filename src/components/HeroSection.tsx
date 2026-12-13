@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { VehicleType, SearchParams, ParkingFacility } from '../types';
 import { MOCK_FACILITIES } from '../data/mockData';
 import { ImageWithFallback } from './ImageWithFallback';
+import { getTranslations, type AppLanguage } from '../i18n/translations';
 import { 
   Search, 
   MapPin, 
@@ -25,6 +26,7 @@ interface HeroSectionProps {
   onSelectFacility?: (fac: ParkingFacility) => void;
   onLocateMe?: () => void;
   isLocating?: boolean;
+  language?: AppLanguage;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
@@ -34,8 +36,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onSelectFacility,
   onLocateMe,
   isLocating = false,
+  language = 'en',
 }) => {
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
+  const t = getTranslations(language);
 
   const previewFacilities = [
     MOCK_FACILITIES[0], // Grand Bay Deck
@@ -172,9 +176,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               marginBottom: '18px',
             }}
           >
-            Find your spot.{' '}
+            {t.heroTitleStart}{' '}
             <span className="text-shimmer">
-              Get moving.
+              {t.heroTitleAccent}
             </span>
           </h1>
 
@@ -189,8 +193,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               maxWidth: '560px',
             }}
           >
-            ZipSpot delivers instant smart parking reservations across Gujarat. Powered by Supabase
-            atomic locking, seamless FamPay UPI checkout, and automated gate passes.
+            {t.heroSubtitle}
           </p>
 
           {/* Integrated Search Card */}
@@ -239,7 +242,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                   <label htmlFor="hero-destination" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', margin: 0 }}>
                     <MapPin size={15} color="#10B981" />
-                    <span>Destination / Landmark</span>
+                    <span>{t.heroDestinationLabel}</span>
                   </label>
                   {onLocateMe && (
                     <button
@@ -418,7 +421,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 className="glow-btn"
                 style={{ flexGrow: 1, minWidth: '200px' }}
               >
-                <span>Find Guaranteed Spots</span>
+                <span>{t.heroCta}</span>
                 <ArrowRight size={18} />
               </button>
             </div>

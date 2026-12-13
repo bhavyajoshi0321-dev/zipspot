@@ -3,6 +3,8 @@ import type { Booking } from '../types';
 import { cancelBooking, extendBooking, getStoredBookings } from '../utils/storage';
 import { MOCK_FACILITIES } from '../data/mockData';
 import { getDirectionsUrl } from '../utils/geolocation';
+import { downloadParkingPassPng } from '../utils/passCard';
+import { getTranslations, type AppLanguage } from '../i18n/translations';
 import { QRCodeDisplay } from './QRCodeDisplay';
 import { 
   X, 
@@ -12,15 +14,22 @@ import {
   FileText,
   Clock,
   Download,
-  Navigation
+  Navigation,
+  AlertTriangle
 } from 'lucide-react';
 
 interface MyBookingsModalProps {
   onClose: () => void;
   onRefreshBookings?: () => void;
+  language?: AppLanguage;
 }
 
-export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRefreshBookings }) => {
+export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({
+  onClose,
+  onRefreshBookings,
+  language = 'en',
+}) => {
+  const t = getTranslations(language);
   const [bookings, setBookings] = useState<Booking[]>(() => getStoredBookings());
   const [selectedPass, setSelectedPass] = useState<Booking | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'cancelled'>('all');
@@ -33,20 +42,21 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
     return () => window.clearInterval(timer);
   }, []);
 
-  const getCountdownLabel = (b: Booking): string | null => {
+  const getCountdownInfo = (b: Booking): { label: string; isExpiringSoon: boolean } | null => {
     if (b.status !== 'active') return null;
     const now = new Date(nowMs);
     const todayIso = now.toISOString().split('T')[0];
-    if (b.date > todayIso) return `Scheduled ${b.date}`;
-    if (b.date < todayIso) return 'Past window';
+    if (b.date > todayIso) return { label: `Scheduled ${b.date}`, isExpiringSoon: false };
+    if (b.date < todayIso) return { label: 'Past window', isExpiringSoon: false };
     const [eH, eM] = b.endTime.split(':').map(Number);
     const endMins = eH * 60 + eM;
     const nowMins = now.getHours() * 60 + now.getMinutes();
     const diff = endMins - nowMins;
-    if (diff <= 0) return 'Window ended';
+    if (diff <= 0) return { label: 'Window ended', isExpiringSoon: false };
     const hrs = Math.floor(diff / 60);
     const mins = diff % 60;
-    return hrs > 0 ? `${hrs}h ${mins}m left` : `${mins}m left`;
+    const label = hrs > 0 ? `${hrs}h ${mins}m left` : `${mins}m left`;
+    return { label, isExpiringSoon: diff <= 15 };
   };
 
   const handleExtendBooking = (bookingId: string) => {
@@ -132,7 +142,7 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
             </div>
             <div>
               <h3 style={{ fontSize: '1.25rem', color: '#0A192F', margin: 0 }}>
-                {selectedPass ? 'Digital Parking Pass' : 'My Reservations'}
+                {selectedPass ? t.digitalParkingPass : t.myReservations}
               </h3>
               <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>
                 {selectedPass ? `Booking ${selectedPass.bookingReference}` : `${bookings.length} reservations recorded in localStorage`}
@@ -225,41 +235,17 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                       style={{ padding: '8px 12px', fontSize: '0.85rem' }}
                     >
                       <Navigation size={14} />
-                      <span>Navigate</span>
+                      <span>{t.navigate}</span>
                     </a>
                   );
                 })()}
                 <button
-                  onClick={() => {
-                    const receipt = [
-                      '========================================',
-                      '          ZIPSPOT PARKING PASS          ',
-                      '========================================',
-                      `Reference   : ${selectedPass.bookingReference}`,
-                      `Status      : ${selectedPass.status.toUpperCase()}`,
-                      `Facility    : ${selectedPass.facilityName}`,
-                      `Address     : ${selectedPass.facilityAddress}`,
-                      `Bay / Floor : ${selectedPass.slotId} (Level ${selectedPass.floor})`,
-                      `Vehicle     : ${selectedPass.vehiclePlate} (${selectedPass.vehicleType})`,
-                      `Date        : ${selectedPass.date}`,
-                      `Window      : ${selectedPass.startTime} - ${selectedPass.endTime} (${selectedPass.durationHours} hrs)`,
-                      `Total Paid  : INR ${selectedPass.totalAmount.toFixed(2)}`,
-                      `QR Token    : ${selectedPass.qrPayload}`,
-                      '========================================',
-                    ].join('\n');
-                    const blob = new Blob([receipt], { type: 'text/plain;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${selectedPass.bookingReference}-pass.txt`;
-                    link.click();
-                    URL.revokeObjectURL(url);
-                  }}
+                  onClick={() => downloadParkingPassPng(selectedPass)}
                   className="btn-secondary"
                   style={{ padding: '8px 12px', fontSize: '0.85rem' }}
                 >
                   <Download size={14} />
-                  <span>Save Pass</span>
+                  <span>{t.savePassPng}</span>
                 </button>
                 {selectedPass.status === 'active' && (
                   <button
@@ -268,11 +254,11 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                     style={{ padding: '8px 14px', borderColor: '#059669', color: '#059669' }}
                   >
                     <Clock size={15} />
-                    <span>Extend +1 hr</span>
+                    <span>{t.extendOneHour}</span>
                   </button>
                 )}
                 <button onClick={() => window.print()} className="btn-primary" style={{ padding: '8px 18px' }}>
-                  Print Pass
+                  {t.printPass}
                 </button>
               </div>
             </div>
@@ -375,8 +361,8 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                         </span>
                         <span style={{ fontSize: '0.8rem', color: '#64748B' }}>• {b.date}</span>
                         {(() => {
-                          const label = getCountdownLabel(b);
-                          if (!label) return null;
+                          const info = getCountdownInfo(b);
+                          if (!info) return null;
                           return (
                             <span
                               style={{
@@ -385,14 +371,15 @@ export const MyBookingsModal: React.FC<MyBookingsModalProps> = ({ onClose, onRef
                                 gap: '4px',
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
-                                color: '#059669',
-                                background: '#ECFDF5',
+                                color: info.isExpiringSoon ? '#B45309' : '#059669',
+                                background: info.isExpiringSoon ? '#FEF3C7' : '#ECFDF5',
+                                border: info.isExpiringSoon ? '1px solid #F59E0B' : 'none',
                                 padding: '2px 8px',
                                 borderRadius: '9999px',
                               }}
                             >
-                              <Clock size={11} />
-                              {label}
+                              {info.isExpiringSoon ? <AlertTriangle size={11} /> : <Clock size={11} />}
+                              {info.isExpiringSoon ? `${t.expiringSoon}: ${info.label}` : info.label}
                             </span>
                           );
                         })()}

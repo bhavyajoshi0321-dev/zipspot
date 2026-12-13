@@ -4,6 +4,8 @@ const PRECACHE_URLS = [
   '/index.html',
   '/manifest.webmanifest',
   '/favicon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
   '/images/fampay-qr.png',
   '/images/facilities/fac-1.jpg',
   '/images/facilities/fac-2.jpg',

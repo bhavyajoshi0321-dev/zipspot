@@ -10,6 +10,7 @@ import { MOCK_FACILITIES } from './data/mockData';
 import { getStoredBookings } from './utils/storage';
 import { fetchFacilitiesFromSupabase, supabase } from './services/supabase';
 import { calculateHaversineDistanceKm, getCurrentCoordinates } from './utils/geolocation';
+import { type AppLanguage } from './i18n/translations';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { SmartMatch } from './components/SmartMatch';
@@ -41,6 +42,25 @@ export const App: React.FC = () => {
       return 'light';
     }
   });
+
+  // Multi-Language State (EN | GU | HI)
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    try {
+      const saved = localStorage.getItem('zipspot_lang');
+      return saved === 'gu' || saved === 'hi' ? saved : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem('zipspot_lang', language);
+    } catch {
+      // ignore
+    }
+  }, [language]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -509,6 +529,8 @@ export const App: React.FC = () => {
         onSignOut={handleSignOut}
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+        language={language}
+        onLanguageChange={setLanguage}
       />
 
       {/* 2. HERO SECTION */}
@@ -522,6 +544,7 @@ export const App: React.FC = () => {
           setSelectedFacility(fac);
           document.getElementById('discovery')?.scrollIntoView({ behavior: 'smooth' });
         }}
+        language={language}
       />
 
       {/* 3. PARKING DISCOVERY & LISTINGS */}
@@ -557,6 +580,7 @@ export const App: React.FC = () => {
         onRefreshAvailability={handleRefreshAvailability}
         isRefreshingAvailability={isRefreshingAvailability}
         theme={theme}
+        language={language}
       />
 
       {/* 4. DEDICATED INTERACTIVE SLOT SELECTOR SECTION (WHEN ACTIVE) */}
@@ -606,7 +630,7 @@ export const App: React.FC = () => {
       )}
 
       {/* 5. HOW IT WORKS */}
-      <HowItWorks />
+      <HowItWorks language={language} />
 
       {/* 6. FOOTER */}
       <Footer
@@ -664,6 +688,7 @@ export const App: React.FC = () => {
         <MyBookingsModal
           onClose={() => setShowMyBookings(false)}
           onRefreshBookings={() => setBookingsVersion((v) => v + 1)}
+          language={language}
         />
       )}
 

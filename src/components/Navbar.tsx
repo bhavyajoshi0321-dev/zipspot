@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { AppRole } from '../types';
 import type { UserSession } from './AuthModal';
+import { getTranslations, type AppLanguage } from '../i18n/translations';
 import { 
   Menu, 
   X, 
@@ -31,6 +32,8 @@ interface NavbarProps {
   onSignOut?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+  language?: AppLanguage;
+  onLanguageChange?: (lang: AppLanguage) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -47,8 +50,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSignOut,
   theme = 'light',
   onToggleTheme,
+  language = 'en',
+  onLanguageChange,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const t = getTranslations(language);
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -154,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 display: 'block',
               }}
             >
-              Find your spot. Get moving.
+              {t.tagline}
             </span>
           </div>
         </a>
@@ -188,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               transition: 'all 0.15s ease'
             }}
           >
-            <span>👤</span> Driver
+            <span>👤</span> {t.roleDriver}
           </button>
 
           <button
@@ -211,7 +217,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               transition: 'all 0.15s ease'
             }}
           >
-            <Shield size={14} /> Attendant
+            <Shield size={14} /> {t.roleAttendant}
           </button>
 
           <button
@@ -234,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               transition: 'all 0.15s ease'
             }}
           >
-            <Database size={14} /> Admin
+            <Database size={14} /> {t.roleAdmin}
           </button>
         </div>
 
@@ -268,7 +274,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
           >
             <Compass size={15} color="#10B981" />
-            Find Parking
+            {t.navFindParking}
           </button>
 
           <button
@@ -286,8 +292,51 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
           >
             <Car size={15} color="#10B981" />
-            My Vehicles
+            {t.navMyVehicles}
           </button>
+
+          {/* Language Switcher (EN | GU | HI) */}
+          {onLanguageChange && (
+            <div
+              role="group"
+              aria-label="Language switcher"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                background: 'rgba(255, 255, 255, 0.08)',
+                borderRadius: '10px',
+                padding: '2px',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+              }}
+            >
+              {([
+                { code: 'en', label: 'EN' },
+                { code: 'gu', label: 'ગુજ' },
+                { code: 'hi', label: 'हिं' },
+              ] as const).map((item) => {
+                const active = language === item.code;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => onLanguageChange(item.code)}
+                    style={{
+                      padding: '4px 7px',
+                      borderRadius: '7px',
+                      border: 'none',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active ? '#059669' : 'transparent',
+                      color: active ? '#FFFFFF' : '#CBD5E1',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Theme Toggle (Light / Night-Drive) */}
           {onToggleTheme && (
@@ -331,7 +380,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
           >
             <BookmarkCheck size={15} color="#34D399" />
-            <span>Gate Passes</span>
+            <span>{t.navGatePasses}</span>
             {activeBookingsCount > 0 && (
               <span
                 style={{

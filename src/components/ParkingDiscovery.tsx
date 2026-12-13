@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { FilterState, ParkingFacility } from '../types';
 import { GUJARAT_CITIES, POPULAR_AREAS, AMENITY_FILTERS, MOCK_FACILITIES } from '../data/mockData';
+import { getTranslations, type AppLanguage } from '../i18n/translations';
 import { InteractiveMap } from './InteractiveMap';
 import { ImageWithFallback } from './ImageWithFallback';
 import { 
@@ -51,6 +52,7 @@ interface ParkingDiscoveryProps {
   onRefreshAvailability?: () => void;
   isRefreshingAvailability?: boolean;
   theme?: 'light' | 'dark';
+  language?: AppLanguage;
 }
 
 export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
@@ -72,7 +74,9 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
   onRefreshAvailability,
   isRefreshingAvailability = false,
   theme = 'light',
+  language = 'en',
 }) => {
+  const t = getTranslations(language);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isMapExpanded, setIsMapExpanded] = useState(false);
   const [showingAlternativesForId, setShowingAlternativesForId] = useState<string | null>(null);
@@ -173,7 +177,7 @@ export const ParkingDiscovery: React.FC<ParkingDiscoveryProps> = ({
           </div>
 
           <h2 style={{ fontSize: '2.1rem', color: '#0A192F', margin: 0, letterSpacing: '-0.02em', fontWeight: 800 }}>
-            Explore Gujarat Smart Parking Hubs
+            {t.discoveryHeading}
           </h2>
         </div>
 

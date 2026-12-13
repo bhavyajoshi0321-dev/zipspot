@@ -1,7 +1,9 @@
 import React from 'react';
 import { Search, LayoutGrid, QrCode, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
+import { getTranslations, type AppLanguage } from '../i18n/translations';
 
-export const HowItWorks: React.FC = () => {
+export const HowItWorks: React.FC<{ language?: AppLanguage }> = ({ language = 'en' }) => {
+  const t = getTranslations(language);
   const steps = [
     {
       step: '01',
@@ -37,10 +39,10 @@ export const HowItWorks: React.FC = () => {
             <Sparkles size={12} /> EFFORTLESS MOBILITY
           </span>
           <h2 style={{ fontSize: '2.4rem', color: '#0A192F', margin: '6px 0', letterSpacing: '-0.02em', fontWeight: 800 }}>
-            How ZipSpot Works
+            {t.howItWorksHeading}
           </h2>
           <p style={{ color: '#64748B', maxWidth: '560px', margin: '0 auto', fontSize: '1.05rem', lineHeight: 1.6 }}>
-            Four effortless steps from finding your destination to pulling into your guaranteed parking bay.
+            {t.howItWorksSub}
           </p>
         </div>
 
